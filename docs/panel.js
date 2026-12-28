@@ -94,6 +94,15 @@ const drop=$("drop-area");
 for(const name of ["dragenter","dragover"]){drop.addEventListener(name,e=>{e.preventDefault();if(!busy)drop.classList.add("drag");});}
 drop.addEventListener("dragleave",()=>drop.classList.remove("drag"));
 drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("drag");if(!busy)choose(e.dataTransfer.files[0]);});
+function draftEditUrl(release){
+  const prefix="https://github.com/"+REPO+"/releases/tag/";
+  const url=release?.html_url;
+  if(typeof url==="string"&&url.startsWith(prefix)){
+    const id=url.slice(prefix.length);
+    if(/^[A-Za-z0-9._-]+$/.test(id))return "https://github.com/"+REPO+"/releases/edit/"+encodeURIComponent(id);
+  }
+  return "https://github.com/"+REPO+"/releases";
+}
 function uploadAsset(release,file){
   const base=release.upload_url?.split("{")[0];
   const expected="https://uploads.github.com/repos/"+REPO+"/releases/"+release.id+"/assets";
@@ -103,14 +112,14 @@ function uploadAsset(release,file){
     request.open("POST",base+"?name=application.apk");
     request.setRequestHeader("Authorization","Bearer "+authorization);
     request.setRequestHeader("Accept","application/vnd.github+json");
-    request.setRequestHeader("Content-Type","application/vnd.android.package-archive");
+    request.setRequestHeader("Content-Type","application/octet-stream");
     request.upload.onprogress=e=>phase("Enviando APK",e.lengthComputable?Math.min(99,Math.round(e.loaded/e.total*100)):null);
     request.onload=()=>{let data={};try{data=JSON.parse(request.responseText);}catch{}
       if(request.status===201&&data.name==="application.apk"&&data.state==="uploaded"&&data.size===file.size)resolve(data);
       else {const detail=typeof data.message==="string"?data.message.replace(/github_pat_[A-Za-z0-9_]+/g,"[token ocultado]").slice(0,350):"O envio não foi confirmado.";reject(new Error("Enviar APK ("+request.status+"): "+detail));}
     };
-    request.onerror=()=>reject(new Error("Falha de rede no envio. O rascunho permanece no GitHub."));
-    request.ontimeout=()=>reject(new Error("O envio excedeu o tempo limite. O rascunho permanece no GitHub."));
+    request.onerror=()=>reject(new Error("O navegador não concluiu o envio do arquivo."));
+    request.ontimeout=()=>reject(new Error("O envio excedeu o tempo limite."));
     request.timeout=15*60*1000;
     request.send(file);
   });
@@ -136,7 +145,7 @@ el.form.addEventListener("submit",async event=>{
     const result=await api(API+"/releases/"+draft.id,"PATCH",{draft:false,prerelease:false});
     if(result.draft!==false||result.tag_name!==tag)throw new Error("O GitHub não confirmou a publicação.");
     released=true;
-    el.link.href="https://github.com/"+REPO+"/releases/tag/"+encodeURIComponent(tag);el.link.hidden=false;
+    el.link.href="https://github.com/"+REPO+"/releases/tag/"+encodeURIComponent(tag);el.link.textContent="Ver publicação no GitHub";el.link.hidden=false;
     phase("Enviado. Aguardando validação",100);
     message(el.message,"APK publicado no GitHub. O Launcher só oferecerá a versão após a validação automática da assinatura e do pacote.","warning");
     const until=Date.now()+90000;
@@ -149,8 +158,11 @@ el.form.addEventListener("submit",async event=>{
     }
     if(selected)message(el.message,"APK enviado. A validação ainda não foi confirmada. Acompanhe na aba Actions do GitHub; o Launcher usará a versão anterior até concluir.","warning");
   }catch(e){
-    message(el.message,(e.message||"Não foi possível publicar.")+(draft&&!released?" Um rascunho pode ter ficado no GitHub.":"") ,"error");
+    const error=e.message||"Não foi possível publicar.";
+    if(draft&&!released){
+      message(el.message,error+" O rascunho já existe. Abra o link abaixo, anexe somente o APK original na seção de arquivos e publique. O Launcher validará a assinatura, o pacote e a versão automaticamente.","warning");
+      el.link.href=draftEditUrl(draft);el.link.textContent="Concluir envio no GitHub";el.link.hidden=false;
+    }else message(el.message,error,"error");
     el.progressBox.hidden=true;
-    if(draft&&!released){el.link.href="https://github.com/"+REPO+"/releases";el.link.hidden=false;}
   }finally{setBusy(false);}
 });
