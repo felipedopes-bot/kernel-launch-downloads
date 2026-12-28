@@ -16,8 +16,17 @@ async function api(url,method="GET",body){
   let json={};try{json=await response.json();}catch{}
   if(!response.ok){
     if(response.status===401)throw new Error("Token inválido ou expirado.");
-    if(response.status===403)throw new Error("A chave não tem permissão suficiente ou o limite do GitHub foi atingido.");
-    throw new Error("GitHub: "+(typeof json.message==="string"?json.message:"solicitação não concluída")+" ("+response.status+").");
+    const detail=typeof json.message==="string"?json.message.replace(/github_pat_[A-Za-z0-9_]+/g,"[token ocultado]").slice(0,350):"solicitação não concluída";
+    const operation=method==="POST"&&url.endsWith("/releases")?"Criar publicação":method==="PATCH"?"Confirmar publicação":method==="GET"?"Consultar GitHub":"Operação";
+    if(response.status===403||response.status===429){
+      const remaining=response.headers?.get("x-ratelimit-remaining");
+      const retry=response.headers?.get("retry-after");
+      const requestId=response.headers?.get("x-github-request-id");
+      const rate=remaining==="0"||response.status===429||/rate limit/i.test(detail);
+      const hint=rate?"Limite de requisições atingido. Aguarde antes de tentar novamente.":"O GitHub recusou a operação. Confira a mensagem original.";
+      throw new Error(operation+" ("+response.status+"): "+hint+" GitHub: "+detail+(retry?" Aguarde "+retry+" segundos.":"")+(requestId?" ID: "+requestId:""));
+    }
+    throw new Error(operation+" ("+response.status+"): "+detail+".");
   }
   return json;
 }
@@ -98,7 +107,7 @@ function uploadAsset(release,file){
     request.upload.onprogress=e=>phase("Enviando APK",e.lengthComputable?Math.min(99,Math.round(e.loaded/e.total*100)):null);
     request.onload=()=>{let data={};try{data=JSON.parse(request.responseText);}catch{}
       if(request.status===201&&data.name==="application.apk"&&data.state==="uploaded"&&data.size===file.size)resolve(data);
-      else reject(new Error("O envio não foi confirmado pelo GitHub ("+request.status+")."));
+      else {const detail=typeof data.message==="string"?data.message.replace(/github_pat_[A-Za-z0-9_]+/g,"[token ocultado]").slice(0,350):"O envio não foi confirmado.";reject(new Error("Enviar APK ("+request.status+"): "+detail));}
     };
     request.onerror=()=>reject(new Error("Falha de rede no envio. O rascunho permanece no GitHub."));
     request.ontimeout=()=>reject(new Error("O envio excedeu o tempo limite. O rascunho permanece no GitHub."));
