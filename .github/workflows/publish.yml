@@ -1,0 +1,48 @@
+name: Atualizar aplicativo no KERNEL LAUNCH
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag da versão (app-v1, app-v2...)
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: kernel-release-feed
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'app-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Instalar ferramentas Android
+        run: sdkmanager "build-tools;35.0.0"
+      - name: Verificar APK e atualizar metadados
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^app-v[A-Za-z0-9._-]+$ ]]
+          mkdir -p "$RUNNER_TEMP/apk"
+          gh release download "$TAG" --pattern application.apk --dir "$RUNNER_TEMP/apk"
+          gh release view "$TAG" --json name,body > "$RUNNER_TEMP/info.json"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/apk/application.apk" > "$RUNNER_TEMP/certs.txt"
+          python3 publish.py "$RUNNER_TEMP/apk/application.apk" "$RUNNER_TEMP/info.json" "$TAG" "$GITHUB_REPOSITORY" "$RUNNER_TEMP/certs.txt"
+      - name: Publicar feed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release.json
+          git commit -m "Publicar versão $TAG"
+          git push origin main
