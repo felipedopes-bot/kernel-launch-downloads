@@ -38,10 +38,21 @@ jobs:
           set -euo pipefail
           [[ "$TAG" =~ ^app-v[A-Za-z0-9._-]+$ ]]
           mkdir -p "$RUNNER_TEMP/apk"
-          gh release download "$TAG" --pattern application.apk --dir "$RUNNER_TEMP/apk"
-          gh release view "$TAG" --json name,body > "$RUNNER_TEMP/info.json"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/info.json"
+          jq -e '.draft == false and (.assets | length == 1)' "$RUNNER_TEMP/info.json" > /dev/null
+          jq -e '.assets[0] | .state == "uploaded" and (.size > 0 and .size <= 524288000) and (.name | test("^[A-Za-z0-9._-]+\\.[aA][pP][kK]$"))' "$RUNNER_TEMP/info.json" > /dev/null
+          ASSET_NAME="$(jq -r '.assets[0].name' "$RUNNER_TEMP/info.json")"
+          ASSET_ID="$(jq -r '.assets[0].id' "$RUNNER_TEMP/info.json")"
+          [[ "$ASSET_ID" =~ ^[0-9]+$ ]]
+          gh release download "$TAG" --pattern "$ASSET_NAME" --dir "$RUNNER_TEMP/apk"
+          if [ "$ASSET_NAME" != application.apk ]; then
+            mv -- "$RUNNER_TEMP/apk/$ASSET_NAME" "$RUNNER_TEMP/apk/application.apk"
+          fi
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/apk/application.apk" > "$RUNNER_TEMP/certs.txt"
           python3 publish.py "$RUNNER_TEMP/apk/application.apk" "$RUNNER_TEMP/info.json" "$TAG" "$GITHUB_REPOSITORY" "$RUNNER_TEMP/certs.txt"
+          if [ "$ASSET_NAME" != application.apk ]; then
+            [[ "$(gh api "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" --method PATCH -f name=application.apk --jq .name)" == application.apk ]]
+          fi
       - name: Publicar feed
         run: |
           git config user.name "github-actions[bot]"
