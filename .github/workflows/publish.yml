@@ -28,6 +28,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
       - name: Instalar ferramentas Android
         run: sdkmanager "build-tools;35.0.0"
       - name: Verificar APK e atualizar metadados
