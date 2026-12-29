@@ -16,20 +16,22 @@ def publish(apk, info, tag, repo, certs):
     pkg = meta.get("package")
     if not pkg or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+",pkg) or pkg == "com.kernellaunch.app":
         raise ValueError("Pacote inválido.")
+    with apk.open("rb") as f:
+        sha = hashlib.file_digest(f,"sha256").hexdigest()
+    download=f"https://github.com/{repo}/releases/download/{tag}/application.apk"
     current = json.loads(Path("release.json").read_text())["release"]
     if current:
         if pkg != current["package"]:
             raise ValueError("A publicação deve manter o mesmo pacote Android.")
         if certs != current.get("signers"):
             raise ValueError("A assinatura do APK foi alterada.")
-        if meta["versionCode"] <= current["versionCode"]:
+        same_release = (meta["versionCode"] == current["versionCode"] and sha == current.get("sha256") and download == current.get("download"))
+        if meta["versionCode"] <= current["versionCode"] and not same_release:
             raise ValueError("O código de versão do APK deve ser maior que o anterior.")
     name = (info.get("name") or pkg).strip()[:100]
     notes = (info.get("body") or "").strip()[:4000]
-    with apk.open("rb") as f:
-        sha = hashlib.file_digest(f,"sha256").hexdigest()
     release = {**meta, "name":name, "notes":notes, "sha256":sha, "size":apk.stat().st_size,
-               "download":f"https://github.com/{repo}/releases/download/{tag}/application.apk",
+               "download":download,
                "signers":certs}
     Path("release.json").write_text(json.dumps({"release":release},ensure_ascii=False,indent=2)+"\n","utf-8")
 
