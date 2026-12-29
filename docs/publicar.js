@@ -12,6 +12,8 @@ async function refresh(){
     $("current-name").textContent=current?.name||"Nenhum APK publicado";
     $("current-version").textContent=current?.version||"—";
     $("current-package").textContent=current?.package||"—";
+    const build=$("current-build");
+    if(build)build.textContent=current?.sha256?.slice(0,12)||"—";
     $("current-size").textContent=current?((current.size/1048576).toFixed(2).replace(".",",")+" MB"):"—";
     $("current-status").textContent=current?"Disponível no Launcher":"Aguardando primeiro APK";
     if(!loaded&&current?.name&&!$("app-name").value)$("app-name").value=current.name;
