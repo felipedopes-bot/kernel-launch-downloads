@@ -1,1 +1,15 @@
-{"release":null}
+{
+  "release": {
+    "package": "com.brp.game",
+    "versionCode": 102,
+    "version": "102",
+    "name": "com.brp.game",
+    "notes": "",
+    "sha256": "2a9572422d05886c2a3ba5b808767dc913bcaf03d499038e996c1b2c1333dfdc",
+    "size": 229680644,
+    "download": "https://github.com/felipedopes-bot/kernel-launch-downloads/releases/download/app-v102-my7xy3im/application.apk",
+    "signers": [
+      "ef97485ddcc62ce966a2402486efac0e1799843c9ef789ae7a5c2e8a5b7ce60a"
+    ]
+  }
+}
