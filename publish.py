@@ -25,14 +25,15 @@ def publish(apk, info, tag, repo, certs):
             raise ValueError("A publicação deve manter o mesmo pacote Android.")
         if certs != current.get("signers"):
             raise ValueError("A assinatura do APK foi alterada.")
-        same_release = (meta["versionCode"] == current["versionCode"] and sha == current.get("sha256") and download == current.get("download"))
-        if meta["versionCode"] <= current["versionCode"] and not same_release:
-            raise ValueError("O código de versão do APK deve ser maior que o anterior.")
+        if meta["versionCode"] < current["versionCode"]:
+            raise ValueError("O código de versão do APK não pode ser menor que o anterior.")
+        if current.get("publishedAt") and info.get("published_at") and info["published_at"] < current["publishedAt"]:
+            raise ValueError("Esta publicação é anterior à versão já disponível.")
     name = (info.get("name") or pkg).strip()[:100]
     notes = (info.get("body") or "").strip()[:4000]
     release = {**meta, "name":name, "notes":notes, "sha256":sha, "size":apk.stat().st_size,
                "download":download,
-               "signers":certs}
+               "signers":certs, "publishedAt":info.get("published_at")}
     Path("release.json").write_text(json.dumps({"release":release},ensure_ascii=False,indent=2)+"\n","utf-8")
 
 
