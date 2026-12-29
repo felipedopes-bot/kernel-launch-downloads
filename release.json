@@ -3,13 +3,14 @@
     "package": "com.brp.game",
     "versionCode": 102,
     "version": "102",
-    "name": "com.brp.game",
-    "notes": "",
-    "sha256": "2a9572422d05886c2a3ba5b808767dc913bcaf03d499038e996c1b2c1333dfdc",
+    "name": "Kernelmenu v1",
+    "notes": "[](url)",
+    "sha256": "961adf1e9dfa74d02dbb75dfe984674cc1e4e8ded5880e0f3ebc237df6abdb80",
     "size": 229680644,
-    "download": "https://github.com/felipedopes-bot/kernel-launch-downloads/releases/download/app-v102-my7xy3im/application.apk",
+    "download": "https://github.com/felipedopes-bot/kernel-launch-downloads/releases/download/app-vmy80f79h/application.apk",
     "signers": [
       "ef97485ddcc62ce966a2402486efac0e1799843c9ef789ae7a5c2e8a5b7ce60a"
-    ]
+    ],
+    "publishedAt": "2026-12-29T01:15:49Z"
   }
 }
