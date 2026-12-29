@@ -4,83 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src https://api.github.com https://uploads.github.com https://raw.githubusercontent.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>KERNEL LAUNCH | Painel</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src https://raw.githubusercontent.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>KERNEL LAUNCH | Painel ADM</title>
 <link rel="stylesheet" href="./styles.css">
-<script src="./apk.js" defer></script>
-<script src="./panel.js?v=20261228-3" defer></script>
+<script src="./publicar.js?v=20261228-4" defer></script>
 </head>
 <body>
 <div class="shell">
   <header class="topbar">
-    <div class="identity"><span class="logo" aria-hidden="true">K</span><div><strong>KERNEL LAUNCH</strong><small>Painel de publicação · revisão 3</small></div></div>
-    <button id="logout" class="quiet" type="button" hidden>Sair</button>
+    <div class="identity"><span class="logo" aria-hidden="true">K</span><div><strong>KERNEL LAUNCH</strong><small>Painel de publicação · revisão 4</small></div></div>
+    <a href="https://github.com/felipedopes-bot/kernel-launch-downloads/releases">Publicações</a>
   </header>
   <main>
-    <section id="login-section" class="login card">
-      <div class="circle-lock" aria-hidden="true">↗</div>
-      <h1>Acesso administrativo</h1>
-      <p>Autorize o painel com uma chave de acesso restrita ao seu repositório no GitHub.</p>
-      <form id="login">
-        <label for="token">Token do GitHub</label>
-        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required>
-        <button type="submit" id="connect" class="primary">Conectar ao GitHub</button>
+    <div class="heading"><div><h1>Publicar atualização</h1><p>Envie seu APK pelo GitHub. O Launcher é atualizado após a validação.</p></div></div>
+    <div class="layout">
+      <form id="publish-form" class="card publish-card">
+        <h2>Nova versão</h2>
+        <label for="app-name">Nome do aplicativo</label>
+        <input id="app-name" maxlength="100" placeholder="Nome que aparece no Launcher" required>
+        <label for="notes">Novidades <span>(opcional)</span></label>
+        <textarea id="notes" maxlength="1000" placeholder="O que mudou nesta versão?"></textarea>
+        <button type="submit" id="publish" class="primary">Enviar APK no GitHub</button>
+        <div class="line"></div>
+        <p>Na página do GitHub:</p>
+        <ol>
+          <li>Toque em <b>Attach binaries</b> e selecione o APK.</li>
+          <li>Aguarde o nome e o tamanho do arquivo aparecerem.</li>
+          <li>Toque em <b>Publish release</b>.</li>
+        </ol>
+        <p class="footnote">Use um APK autorizado para distribuição, com o mesmo pacote e assinatura e um código de versão maior. Não é necessário renomear o arquivo ou fornecer um token.</p>
+        <div id="message" class="message" role="status" aria-live="polite"></div>
       </form>
-      <div class="help">
-        <a href="https://github.com/settings/personal-access-tokens/new" rel="noopener noreferrer" target="_blank">Criar token restrito</a>
-        <p>Escolha somente <b>kernel-launch-downloads</b> e Contents: Read and write. Defina uma validade curta. Não envie o token por mensagem.</p>
-      </div>
-      <div id="login-message" class="message" role="status" aria-live="polite"></div>
-    </section>
-
-    <section id="dashboard" hidden>
-      <div class="heading"><div><h1>Publicar APK</h1><p>Selecione o arquivo. O painel identifica a versão e prepara a atualização.</p></div><span id="connected" class="session">Conectando</span></div>
-      <div class="layout">
-        <form id="publish-form" class="card publish-card">
-          <h2>Nova versão</h2>
-          <label id="drop-area" for="apk" class="drop">
-            <span class="upload-icon" aria-hidden="true">↑</span>
-            <strong id="drop-title">Selecionar APK</strong>
-            <span id="drop-detail">Toque para escolher ou arraste o arquivo</span>
-            <input type="file" id="apk" accept=".apk,application/vnd.android.package-archive">
-          </label>
-          <div id="metadata" hidden>
-            <dl class="metadata">
-              <div><dt>Versão detectada</dt><dd id="apk-version">—</dd></div>
-              <div><dt>Código de versão</dt><dd id="apk-code">—</dd></div>
-              <div class="wide"><dt>Pacote</dt><dd id="apk-package">—</dd></div>
-            </dl>
-          </div>
-          <label for="app-name">Nome do aplicativo</label>
-          <input id="app-name" maxlength="100" placeholder="Nome que aparece no Launcher" required>
-          <label for="notes">Novidades <span>(opcional)</span></label>
-          <textarea id="notes" maxlength="4000" placeholder="O que mudou nesta versão?"></textarea>
-          <div id="progress-box" class="progress-box" hidden>
-            <div class="progress-title"><span id="phase">Preparando</span><span id="percent"></span></div>
-            <progress id="progress" max="100" value="0"></progress>
-          </div>
-          <button id="publish" class="primary" type="submit" disabled>Publicar APK</button>
-          <div id="publish-message" class="message" role="status" aria-live="polite"></div>
-          <a id="release-link" target="_blank" rel="noopener noreferrer" hidden>Ver publicação no GitHub</a>
-        </form>
-        <aside class="card current">
-          <span class="eyebrow">VERSÃO ATUAL</span>
-          <h2 id="current-name">Carregando…</h2>
-          <span id="current-status" class="status">Consultando</span>
-          <dl>
-            <dt>Versão</dt><dd id="current-version">—</dd>
-            <dt>Pacote Android</dt><dd id="current-package">—</dd>
-            <dt>Arquivo</dt><dd id="current-size">—</dd>
-          </dl>
-          <button id="refresh" type="button" class="secondary">Consultar versão</button>
-          <div class="line"></div>
-          <p class="footnote">O APK precisa ser completo, assinado e autorizado para distribuição. Para atualizar, mantenha pacote e assinatura e use código de versão maior.</p>
-          <a href="https://github.com/felipedopes-bot/kernel-launch-downloads/actions" target="_blank" rel="noopener noreferrer">Acompanhar validação</a>
-        </aside>
-      </div>
-    </section>
+      <aside class="card current">
+        <span class="eyebrow">VERSÃO NO LAUNCHER</span>
+        <h2 id="current-name">Consultando…</h2>
+        <span id="current-status" class="status">Aguarde</span>
+        <dl>
+          <dt>Versão</dt><dd id="current-version">—</dd>
+          <dt>Pacote Android</dt><dd id="current-package">—</dd>
+          <dt>Arquivo</dt><dd id="current-size">—</dd>
+        </dl>
+        <button type="button" id="refresh" class="secondary">Atualizar status</button>
+        <div class="line"></div>
+        <p class="footnote">A versão anterior permanece ativa até a nova passar na validação.</p>
+        <a href="https://github.com/felipedopes-bot/kernel-launch-downloads/actions/workflows/publish.yml">Acompanhar validação</a>
+      </aside>
+    </div>
   </main>
-  <footer><span>KERNEL LAUNCH</span><span>GitHub · Seu token não é armazenado.</span></footer>
+  <footer><span>KERNEL LAUNCH</span><span>Publicação pelo GitHub · Sem token externo</span></footer>
 </div>
 </body>
 </html>
