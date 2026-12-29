@@ -7,12 +7,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src https://raw.githubusercontent.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>KERNEL LAUNCH | Painel ADM</title>
 <link rel="stylesheet" href="./styles.css">
-<script src="./publicar.js?v=20261228-4" defer></script>
+<script src="./publicar.js?v=20261228-5" defer></script>
 </head>
 <body>
 <div class="shell">
   <header class="topbar">
-    <div class="identity"><span class="logo" aria-hidden="true">K</span><div><strong>KERNEL LAUNCH</strong><small>Painel de publicação · revisão 4</small></div></div>
+    <div class="identity"><span class="logo" aria-hidden="true">K</span><div><strong>KERNEL LAUNCH</strong><small>Painel de publicação · revisão 5</small></div></div>
     <a href="https://github.com/felipedopes-bot/kernel-launch-downloads/releases">Publicações</a>
   </header>
   <main>
@@ -32,7 +32,7 @@
           <li>Aguarde o nome e o tamanho do arquivo aparecerem.</li>
           <li>Toque em <b>Publish release</b>.</li>
         </ol>
-        <p class="footnote">Use um APK autorizado para distribuição, com o mesmo pacote e assinatura e um código de versão maior. Não é necessário renomear o arquivo ou fornecer um token.</p>
+        <p class="footnote">Use um APK autorizado para distribuição, com o mesmo pacote e assinatura e código de versão igual ou maior. Alterações no APK são reconhecidas pelo Launcher 1.1.0. Não é necessário renomear o arquivo ou fornecer um token.</p>
         <div id="message" class="message" role="status" aria-live="polite"></div>
       </form>
       <aside class="card current">
@@ -43,6 +43,7 @@
           <dt>Versão</dt><dd id="current-version">—</dd>
           <dt>Pacote Android</dt><dd id="current-package">—</dd>
           <dt>Arquivo</dt><dd id="current-size">—</dd>
+          <dt>Identificador do APK</dt><dd id="current-build">—</dd>
         </dl>
         <button type="button" id="refresh" class="secondary">Atualizar status</button>
         <div class="line"></div>
